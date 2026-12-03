@@ -1,0 +1,1719 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MAGIC CAT ACADEMY - HALLOWEEN 5 WAVES</title>
+<style>
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+    user-select: none;
+  }
+  body {
+    background-color: #090512;
+    color: #fff7ed;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    height: 100vh;
+    overflow: hidden;
+  }
+  #game-wrapper {
+    position: relative;
+    border: 2px solid #ea580c;
+    border-radius: 12px;
+    box-shadow: 0 0 38px rgba(249, 115, 22, 0.28), 0 0 65px rgba(126, 34, 206, 0.22);
+    overflow: hidden;
+  }
+  canvas {
+    display: block;
+    background: radial-gradient(circle at 50% 35%, #24113b 0%, #11081f 58%, #07030e 100%);
+    cursor: crosshair;
+  }
+  #muteBtn {
+    position: absolute;
+    top: 14px;
+    left: 175px;
+    z-index: 15;
+    background: rgba(45, 18, 68, 0.88);
+    color: #fed7aa;
+    border: 1px solid #f97316;
+    border-radius: 6px;
+    padding: 4px 10px;
+    font-size: 0.78rem;
+    cursor: pointer;
+  }
+  #muteBtn:hover {
+    background: rgba(194, 65, 12, 0.9);
+    color: #ffffff;
+  }
+  #overlay {
+    position: absolute;
+    top: 0; left: 0; width: 100%; height: 100%;
+    background: rgba(9, 4, 18, 0.92);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    text-align: center;
+    z-index: 20;
+    padding: 20px;
+  }
+  h1 {
+    font-size: 2.3rem;
+    color: #fb923c;
+    text-shadow: 0 0 18px rgba(251, 146, 60, 0.65);
+    margin-bottom: 10px;
+    letter-spacing: 1px;
+  }
+  p {
+    color: #e2e8f0;
+    margin-bottom: 18px;
+    font-size: 0.95rem;
+    line-height: 1.6;
+  }
+  .control-badge {
+    display: inline-block;
+    background: rgba(251, 146, 60, 0.14);
+    border: 1px solid #fb923c;
+    color: #fdba74;
+    padding: 6px 16px;
+    border-radius: 20px;
+    font-size: 0.88rem;
+    font-weight: bold;
+    margin-bottom: 18px;
+  }
+  .gesture-guide {
+    display: flex;
+    gap: 10px;
+    margin-bottom: 24px;
+    flex-wrap: wrap;
+    justify-content: center;
+  }
+  .g-card {
+    background: rgba(36, 16, 58, 0.92);
+    border: 1px solid #7e22ce;
+    border-radius: 8px;
+    padding: 10px 12px;
+    min-width: 74px;
+  }
+  .g-card.ult {
+    border-color: #2dd4bf;
+    box-shadow: 0 0 12px rgba(45, 212, 191, 0.25);
+  }
+  .g-symbol {
+    font-size: 1.5rem;
+    font-weight: bold;
+    margin-bottom: 4px;
+  }
+  .g-name {
+    font-size: 0.75rem;
+    color: #cbd5e1;
+  }
+  .start-btn {
+    padding: 13px 38px;
+    font-size: 1.1rem;
+    font-weight: bold;
+    color: #140702;
+    background: linear-gradient(135deg, #fb923c 0%, #f59e0b 100%);
+    border: none;
+    border-radius: 25px;
+    cursor: pointer;
+    box-shadow: 0 0 22px rgba(251, 146, 60, 0.55);
+    transition: transform 0.1s;
+  }
+  .start-btn:hover {
+    transform: scale(1.05);
+  }
+</style>
+</head>
+<body>
+
+<div id="game-wrapper">
+  <button id="muteBtn">SOUND: ON</button>
+  <canvas id="gameCanvas" width="800" height="560"></canvas>
+  <div id="overlay">
+    <h1>🎃 MAGIC CAT ACADEMY 🎃</h1>
+    <div class="control-badge">이동: W A S D (또는 방향키) &nbsp;|&nbsp; 마법 시전: 마우스 드래그 &nbsp;|&nbsp; 총 5 WAVE</div>
+    <p>매 웨이브의 유령을 처치하면 <strong>고유 능력을 가진 보스</strong>가 등장합니다.<br>마력 100% 달성 시 <strong>원(○)</strong>을 그려 필살기 <strong>아케인 노바</strong>를 발동하세요!</p>
+    <div class="gesture-guide">
+      <div class="g-card"><div class="g-symbol" style="color:#ff4d4d;">—</div><div class="g-name">가로선</div></div>
+      <div class="g-card"><div class="g-symbol" style="color:#38bdf8;">|</div><div class="g-name">세로선</div></div>
+      <div class="g-card"><div class="g-symbol" style="color:#facc15;">V</div><div class="g-name">V자</div></div>
+      <div class="g-card"><div class="g-symbol" style="color:#4ade80;">∧</div><div class="g-name">역V자</div></div>
+      <div class="g-card"><div class="g-symbol" style="color:#c084fc;">⚡</div><div class="g-name">번개</div></div>
+      <div class="g-card ult"><div class="g-symbol" style="color:#2dd4bf;">○</div><div class="g-name">필살기(100%)</div></div>
+    </div>
+    <button class="start-btn" id="startBtn">할로윈 마법 시작</button>
+  </div>
+</div>
+
+<script>
+const canvas = document.getElementById('gameCanvas');
+const ctx = canvas.getContext('2d');
+const overlay = document.getElementById('overlay');
+const startBtn = document.getElementById('startBtn');
+const muteBtn = document.getElementById('muteBtn');
+
+const MAX_WAVE = 5;
+
+const SYMBOLS = {
+  H: { label: '—', color: '#ff4d4d', name: '가로선' },
+  V: { label: '|', color: '#38bdf8', name: '세로선' },
+  U: { label: 'V', color: '#facc15', name: 'V자' },
+  A: { label: '∧', color: '#4ade80', name: '역V자' },
+  Z: { label: '⚡', color: '#c084fc', name: '번개' },
+  O: { label: '○', color: '#2dd4bf', name: '아케인 노바' }
+};
+const BASIC_KEYS = ['H', 'V', 'U', 'A', 'Z'];
+
+const cat = {
+  x: canvas.width / 2,
+  y: canvas.height / 2 + 25,
+  speed: 245,
+  invulnTimer: 0,
+  tilt: 0
+};
+
+const keysDown = {
+  w: false, a: false, s: false, d: false,
+  arrowup: false, arrowleft: false, arrowdown: false, arrowright: false
+};
+
+// 할로윈 배경 장식 요소
+const ambientEmbers = Array.from({ length: 28 }, () => ({
+  x: Math.random() * canvas.width,
+  y: Math.random() * canvas.height,
+  r: Math.random() * 2.5 + 1,
+  vy: -(Math.random() * 16 + 8),
+  vx: (Math.random() - 0.5) * 14,
+  phase: Math.random() * Math.PI * 2,
+  color: Math.random() < 0.65 ? '#fb923c' : '#c084fc'
+}));
+
+const lanterns = [
+  { x: 105, y: 125, scale: 0.72, phase: 0.4 },
+  { x: 695, y: 145, scale: 0.68, phase: 2.1 }
+];
+
+let isPlaying = false;
+let isMuted = false;
+let hp = 5;
+const MAX_HP = 5;
+let score = 0;
+let bestScore = Number(localStorage.getItem('magicCatBest') || 0);
+let wave = 1;
+let combo = 0;
+
+let ultCharge = 0;
+const MAX_ULT = 100;
+
+let ghosts = [];
+let boss = null;
+let particles = [];
+let magicBeams = [];
+let shockwaves = [];
+let floatingTexts = [];
+
+let isDrawing = false;
+let strokePoints = [];
+let previewGesture = null;
+let castPoseTimer = 0;
+let lastCastColor = '#facc15';
+let shakeTimer = 0;
+
+let spawnTimer = 0;
+let ghostsSpawnedInWave = 0;
+let ghostsPerWave = 18;
+let bossSpawnedInWave = false;
+
+function getWaveGhostCount(waveNum) {
+  return 14 + waveNum * 4;
+}
+
+// ==========================================
+// 1. Web Audio API 오디오 엔진
+// ==========================================
+let audioCtx = null;
+
+function unlockAudio() {
+  if (!audioCtx) {
+    const AudioContextClass = window.AudioContext || window.webkitAudioContext;
+    if (AudioContextClass) {
+      audioCtx = new AudioContextClass();
+    }
+  }
+  if (audioCtx && audioCtx.state === 'suspended') {
+    audioCtx.resume();
+  }
+  if (audioCtx) {
+    const buffer = audioCtx.createBuffer(1, 1, 22050);
+    const source = audioCtx.createBufferSource();
+    source.buffer = buffer;
+    source.connect(audioCtx.destination);
+    source.start(0);
+  }
+}
+
+function playMagicSound(type) {
+  if (isMuted) return;
+  unlockAudio();
+  if (!audioCtx) return;
+
+  const now = audioCtx.currentTime;
+
+  if (type === 'hit') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'triangle';
+    const baseFreq = Math.min(1100, 480 + combo * 28);
+    osc.frequency.setValueAtTime(baseFreq, now);
+    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.75, now + 0.14);
+    gain.gain.setValueAtTime(0.28, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.16);
+  } else if (type === 'miss') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(240, now);
+    osc.frequency.exponentialRampToValueAtTime(130, now + 0.09);
+    gain.gain.setValueAtTime(0.12, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.09);
+  } else if (type === 'ultimate') {
+    const freqs = [261.63, 329.63, 392.00, 523.25, 659.25, 783.99];
+    freqs.forEach((f, idx) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      const t = now + idx * 0.04;
+      osc.frequency.setValueAtTime(f, t);
+      gain.gain.setValueAtTime(0.2, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.45);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.46);
+    });
+  } else if (type === 'bossHit') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'square';
+    osc.frequency.setValueAtTime(260, now);
+    osc.frequency.exponentialRampToValueAtTime(620, now + 0.2);
+    gain.gain.setValueAtTime(0.2, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.22);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.22);
+  } else if (type === 'bossDown') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(200, now);
+    osc.frequency.exponentialRampToValueAtTime(880, now + 0.55);
+    gain.gain.setValueAtTime(0.26, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.58);
+  } else if (type === 'damage') {
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = 'sawtooth';
+    osc.frequency.setValueAtTime(165, now);
+    osc.frequency.exponentialRampToValueAtTime(52, now + 0.32);
+    gain.gain.setValueAtTime(0.3, now);
+    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.34);
+    osc.connect(gain); gain.connect(audioCtx.destination);
+    osc.start(now); osc.stop(now + 0.34);
+  } else if (type === 'heal') {
+    [440, 659.25, 880].forEach((f, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'sine';
+      const t = now + i * 0.07;
+      osc.frequency.setValueAtTime(f, t);
+      gain.gain.setValueAtTime(0.22, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.22);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.24);
+    });
+  } else if (type === 'clear') {
+    [523.25, 659.25, 783.99, 1046.50].forEach((f, i) => {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.type = 'triangle';
+      const t = now + i * 0.1;
+      osc.frequency.setValueAtTime(f, t);
+      gain.gain.setValueAtTime(0.24, t);
+      gain.gain.exponentialRampToValueAtTime(0.001, t + 0.5);
+      osc.connect(gain); gain.connect(audioCtx.destination);
+      osc.start(t); osc.stop(t + 0.52);
+    });
+  }
+}
+
+muteBtn.addEventListener('click', (e) => {
+  e.stopPropagation();
+  unlockAudio();
+  isMuted = !isMuted;
+  muteBtn.textContent = isMuted ? 'SOUND: OFF' : 'SOUND: ON';
+});
+
+// ==========================================
+// 2. 키보드 이동 (WASD + 방향키)
+// ==========================================
+window.addEventListener('keydown', (e) => {
+  const k = e.key.toLowerCase();
+  if (k in keysDown) {
+    keysDown[k] = true;
+  }
+});
+
+window.addEventListener('keyup', (e) => {
+  const k = e.key.toLowerCase();
+  if (k in keysDown) {
+    keysDown[k] = false;
+  }
+});
+
+function updateCatMovement(dt) {
+  let moveX = 0;
+  let moveY = 0;
+
+  if (keysDown.a || keysDown.arrowleft) moveX -= 1;
+  if (keysDown.d || keysDown.arrowright) moveX += 1;
+  if (keysDown.w || keysDown.arrowup) moveY -= 1;
+  if (keysDown.s || keysDown.arrowdown) moveY += 1;
+
+  if (moveX !== 0 && moveY !== 0) {
+    const inv = 1 / Math.SQRT2;
+    moveX *= inv;
+    moveY *= inv;
+  }
+
+  cat.x += moveX * cat.speed * dt;
+  cat.y += moveY * cat.speed * dt;
+
+  const marginX = 36;
+  const minY = 75;
+  const maxY = canvas.height - 52;
+  cat.x = Math.max(marginX, Math.min(canvas.width - marginX, cat.x));
+  cat.y = Math.max(minY, Math.min(maxY, cat.y));
+
+  const targetTilt = moveX * 0.14;
+  cat.tilt += (targetTilt - cat.tilt) * Math.min(1, dt * 12);
+
+  if (cat.invulnTimer > 0) {
+    cat.invulnTimer -= dt;
+  }
+}
+
+// ==========================================
+// 3. 제스처 인식 알고리즘
+// ==========================================
+function recognizeGesture(pts) {
+  if (pts.length < 4) return null;
+
+  const filtered = [pts[0]];
+  for (let i = 1; i < pts.length; i++) {
+    const dx = pts[i].x - filtered[filtered.length - 1].x;
+    const dy = pts[i].y - filtered[filtered.length - 1].y;
+    if (Math.hypot(dx, dy) >= 8) {
+      filtered.push(pts[i]);
+    }
+  }
+  if (filtered.length < 2) return null;
+
+  let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  for (let p of filtered) {
+    if (p.x < minX) minX = p.x;
+    if (p.x > maxX) maxX = p.x;
+    if (p.y < minY) minY = p.y;
+    if (p.y > maxY) maxY = p.y;
+  }
+  const width = maxX - minX;
+  const height = maxY - minY;
+  if (width < 22 && height < 22) return null;
+
+  let pathLen = 0;
+  for (let i = 1; i < filtered.length; i++) {
+    pathLen += Math.hypot(filtered[i].x - filtered[i - 1].x, filtered[i].y - filtered[i - 1].y);
+  }
+  const start = filtered[0];
+  const end = filtered[filtered.length - 1];
+  const directDist = Math.hypot(end.x - start.x, end.y - start.y);
+  const straightness = directDist / (pathLen || 1);
+
+  const maxDim = Math.max(width, height);
+  const minDim = Math.min(width, height);
+  if (
+    filtered.length >= 8 &&
+    maxDim >= 42 &&
+    minDim / maxDim >= 0.48 &&
+    directDist <= maxDim * 0.55 &&
+    pathLen >= maxDim * 2.1
+  ) {
+    return 'O';
+  }
+
+  if (straightness > 0.84) {
+    if (width > height * 1.4) return 'H';
+    if (height > width * 1.4) return 'V';
+  }
+
+  const corners = [filtered[0]];
+  for (let i = 1; i < filtered.length - 1; i++) {
+    const v1x = filtered[i].x - corners[corners.length - 1].x;
+    const v1y = filtered[i].y - corners[corners.length - 1].y;
+    const v2x = filtered[i + 1].x - filtered[i].x;
+    const v2y = filtered[i + 1].y - filtered[i].y;
+    const len1 = Math.hypot(v1x, v1y);
+    const len2 = Math.hypot(v2x, v2y);
+    if (len1 > 12 && len2 > 6) {
+      const cosAngle = (v1x * v2x + v1y * v2y) / (len1 * len2);
+      if (cosAngle < 0.35) {
+        corners.push(filtered[i]);
+      }
+    }
+  }
+  corners.push(end);
+
+  if (corners.length >= 4) return 'Z';
+
+  let lowestPt = filtered[0];
+  let highestPt = filtered[0];
+  for (let p of filtered) {
+    if (p.y > lowestPt.y) lowestPt = p;
+    if (p.y < highestPt.y) highestPt = p;
+  }
+
+  const startEndAvgY = (start.y + end.y) / 2;
+  if (lowestPt.y - startEndAvgY > height * 0.45 && width > 18) return 'U';
+  if (startEndAvgY - highestPt.y > height * 0.45 && width > 18) return 'A';
+
+  if (width > height * 1.6) return 'H';
+  if (height > width * 1.6) return 'V';
+
+  return null;
+}
+
+// ==========================================
+// 4. 유령 & 5웨이브별 보스 로직
+// ==========================================
+function spawnGhost(customPos = null, customSymbols = null) {
+  let x, y;
+  if (customPos) {
+    x = customPos.x;
+    y = customPos.y;
+  } else {
+    for (let attempt = 0; attempt < 10; attempt++) {
+      const side = Math.floor(Math.random() * 4);
+      if (side === 0) {
+        x = Math.random() * (canvas.width - 80) + 40;
+        y = -30;
+      } else if (side === 1) {
+        x = -30;
+        y = Math.random() * (canvas.height - 80) + 40;
+      } else if (side === 2) {
+        x = canvas.width + 30;
+        y = Math.random() * (canvas.height - 80) + 40;
+      } else {
+        x = Math.random() * (canvas.width - 80) + 40;
+        y = canvas.height + 30;
+      }
+      if (Math.hypot(x - cat.x, y - cat.y) > 150) break;
+    }
+  }
+
+  let count = 1;
+  const r = Math.random();
+  if (wave >= 2 && r > 0.48) count = 2;
+  if (wave >= 3 && r > 0.72) count = 3;
+  if (wave >= 4 && r > 0.85) count = 4;
+
+  const isHealer = !customPos && hp < MAX_HP && Math.random() < 0.13;
+  if (isHealer) count = 2;
+
+  const seq = customSymbols || [];
+  if (!customSymbols) {
+    for (let i = 0; i < count; i++) {
+      const pool = wave === 1 ? ['H', 'V', 'U', 'A'] : BASIC_KEYS;
+      seq.push(pool[Math.floor(Math.random() * pool.length)]);
+    }
+  }
+
+  const baseSpeed = 52 + wave * 7.5 + Math.random() * 14;
+  ghosts.push({
+    x, y,
+    speed: isHealer ? baseSpeed * 1.15 : baseSpeed,
+    symbols: seq,
+    isHealer,
+    wobble: Math.random() * Math.PI * 2,
+    hitFlash: 0
+  });
+}
+
+function generateBossSymbols(length) {
+  const arr = [];
+  for (let i = 0; i < length; i++) {
+    arr.push(BASIC_KEYS[Math.floor(Math.random() * BASIC_KEYS.length)]);
+  }
+  return arr;
+}
+
+// 1~5 웨이브 종료 시마다 등장하는 5종 보스
+function spawnBoss(waveNum) {
+  let type = 'guardian';
+  let title = 'W1 BOSS: PUMPKIN GUARD';
+  let maxHp = 3;
+  let symCount = 4;
+  let color = '#ea580c';
+
+  if (waveNum === 1) {
+    type = 'guardian';
+    title = 'W1 BOSS: PUMPKIN GUARD';
+    maxHp = 3;
+    symCount = 4;
+    color = '#ea580c';
+  } else if (waveNum === 2) {
+    type = 'summoner';
+    title = 'W2 BOSS: HEX SUMMONER';
+    maxHp = 4;
+    symCount = 4;
+    color = '#7e22ce';
+  } else if (waveNum === 3) {
+    type = 'dasher';
+    title = 'W3 BOSS: PHANTOM DASHER';
+    maxHp = 4;
+    symCount = 5;
+    color = '#db2777';
+  } else if (waveNum === 4) {
+    type = 'shifter';
+    title = 'W4 BOSS: CURSED SHIFTER';
+    maxHp = 5;
+    symCount = 5;
+    color = '#0284c7';
+  } else {
+    type = 'arch';
+    title = 'FINAL BOSS: HALLOWEEN ARCH GHOUL';
+    maxHp = 6;
+    symCount = 6;
+    color = '#dc2626';
+  }
+
+  const spawnY = cat.y > canvas.height / 2 ? 92 : canvas.height - 102;
+
+  boss = {
+    type,
+    title,
+    color,
+    x: canvas.width / 2,
+    y: spawnY,
+    hp: maxHp,
+    maxHp: maxHp,
+    symCount,
+    speed: 35 + waveNum * 3.5,
+    symbols: generateBossSymbols(symCount),
+    hitFlash: 0,
+    wobble: 0,
+    aiState: 'chase',
+    aiTimer: 3.6,
+    dashAngle: 0,
+    dashSpeed: 0
+  };
+
+  floatingTexts.push({
+    x: canvas.width / 2,
+    y: 125,
+    text: `🎃 ${title} 🎃`,
+    color: '#fb923c',
+    alpha: 2.0
+  });
+}
+
+function updateBossAI(b, dt) {
+  if (b.hitFlash > 0) b.hitFlash -= dt;
+
+  const toCatAngle = Math.atan2(cat.y - b.y, cat.x - b.x);
+
+  if (b.aiState === 'chase') {
+    b.x += Math.cos(toCatAngle) * b.speed * dt;
+    b.y += Math.sin(toCatAngle) * b.speed * dt;
+  }
+
+  // [W2 소환술사 & W5 최종 보스] 미니 유령 소환
+  if (b.type === 'summoner' || b.type === 'arch') {
+    b.aiTimer -= dt;
+    if (b.aiTimer <= 0) {
+      b.aiTimer = b.type === 'arch' ? 5.0 : 4.2;
+      const count = b.type === 'arch' ? 2 : 1;
+      for (let c = 0; c < count; c++) {
+        const sym = BASIC_KEYS[Math.floor(Math.random() * BASIC_KEYS.length)];
+        spawnGhost({
+          x: b.x + (Math.random() - 0.5) * 110,
+          y: b.y + (Math.random() - 0.5) * 60
+        }, [sym]);
+      }
+      floatingTexts.push({
+        x: b.x, y: b.y - 60,
+        text: 'MINION SUMMONED!',
+        color: '#c084fc', alpha: 1.2
+      });
+    }
+  }
+
+  // [W3 돌진자 & W5 최종 보스] 경고선 후 고속 돌진
+  if (b.type === 'dasher' || (b.type === 'arch' && b.hp <= Math.ceil(b.maxHp / 2))) {
+    if (b.type === 'dasher') {
+      b.aiTimer -= dt;
+    }
+    if (b.aiState === 'chase' && b.aiTimer <= 0) {
+      b.aiState = 'telegraph';
+      b.aiTimer = 0.75;
+      b.dashAngle = toCatAngle;
+      floatingTexts.push({
+        x: b.x, y: b.y - 60,
+        text: 'DASH WARNING!',
+        color: '#fb923c', alpha: 0.9
+      });
+    } else if (b.aiState === 'telegraph') {
+      b.aiTimer -= dt;
+      if (b.aiTimer <= 0) {
+        b.aiState = 'dash';
+        b.aiTimer = 0.35;
+        b.dashSpeed = 540;
+      }
+    } else if (b.aiState === 'dash') {
+      b.aiTimer -= dt;
+      b.x += Math.cos(b.dashAngle) * b.dashSpeed * dt;
+      b.y += Math.sin(b.dashAngle) * b.dashSpeed * dt;
+      b.x = Math.max(50, Math.min(canvas.width - 50, b.x));
+      b.y = Math.max(75, Math.min(canvas.height - 65, b.y));
+      if (b.aiTimer <= 0) {
+        b.aiState = 'chase';
+        b.aiTimer = b.type === 'arch' ? 4.8 : 3.4;
+      }
+    }
+  }
+
+  // [W4 교란자] 남은 기호 순서 셔플
+  if (b.type === 'shifter') {
+    b.aiTimer -= dt;
+    if (b.aiTimer <= 0 && b.symbols.length > 1) {
+      b.aiTimer = 3.8;
+      const prevFirst = b.symbols[0];
+      for (let i = b.symbols.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [b.symbols[i], b.symbols[j]] = [b.symbols[j], b.symbols[i]];
+      }
+      if (b.symbols[0] === prevFirst && b.symbols.length > 1) {
+        [b.symbols[0], b.symbols[1]] = [b.symbols[1], b.symbols[0]];
+      }
+      floatingTexts.push({
+        x: b.x, y: b.y - 60,
+        text: 'SYMBOLS SHUFFLED!',
+        color: '#38bdf8', alpha: 1.1
+      });
+    }
+  }
+}
+
+function triggerUltimate() {
+  ultCharge = 0;
+  lastCastColor = '#2dd4bf';
+  castPoseTimer = 0.45;
+  shakeTimer = 0.4;
+  playMagicSound('ultimate');
+
+  shockwaves.push({ x: cat.x, y: cat.y, radius: 20, maxRadius: 560, alpha: 1.0, color: '#2dd4bf' });
+  shockwaves.push({ x: cat.x, y: cat.y, radius: 5, maxRadius: 450, alpha: 0.9, color: '#fb923c' });
+
+  let defeatedCount = 0;
+
+  for (let i = ghosts.length - 1; i >= 0; i--) {
+    const g = ghosts[i];
+    defeatedCount++;
+    spawnParticles(g.x, g.y, '#2dd4bf', 20);
+    magicBeams.push({
+      x1: cat.x, y1: cat.y - 15,
+      x2: g.x, y2: g.y,
+      color: '#2dd4bf', alpha: 1.0
+    });
+    if (g.isHealer && hp < MAX_HP) {
+      hp++;
+    }
+    ghosts.splice(i, 1);
+  }
+
+  if (defeatedCount > 0) {
+    const pts = defeatedCount * 120;
+    score += pts;
+    combo += defeatedCount;
+  }
+
+  if (boss) {
+    boss.hp--;
+    boss.hitFlash = 0.35;
+    boss.aiState = 'chase';
+    spawnParticles(boss.x, boss.y, '#2dd4bf', 30);
+    const angle = Math.atan2(boss.y - cat.y, boss.x - cat.x);
+    boss.x = Math.max(90, Math.min(canvas.width - 90, boss.x + Math.cos(angle) * 85));
+    boss.y = Math.max(75, Math.min(canvas.height - 90, boss.y + Math.sin(angle) * 85));
+
+    if (boss.hp <= 0) {
+      handleBossDefeated(boss);
+    } else {
+      boss.symbols = generateBossSymbols(boss.symCount);
+    }
+  }
+
+  floatingTexts.push({
+    x: cat.x,
+    y: cat.y - 75,
+    text: '✦ ARCANE NOVA! ✦',
+    color: '#2dd4bf',
+    alpha: 1.6
+  });
+}
+
+function handleBossDefeated(b) {
+  playMagicSound('bossDown');
+  spawnParticles(b.x, b.y, '#fb923c', 45);
+  spawnParticles(b.x, b.y, '#c084fc', 30);
+  const bonusPts = 500 + wave * 150;
+  score += bonusPts;
+  if (hp < MAX_HP) hp++;
+  floatingTexts.push({
+    x: b.x, y: b.y - 25,
+    text: `BOSS DEFEATED! +${bonusPts}`,
+    color: '#fb923c', alpha: 1.8
+  });
+  boss = null;
+}
+
+function castSpell(symbolKey) {
+  if (symbolKey === 'O') {
+    if (ultCharge >= MAX_ULT) {
+      triggerUltimate();
+    } else {
+      playMagicSound('miss');
+      floatingTexts.push({
+        x: cat.x,
+        y: cat.y - 60,
+        text: `마력 부족 (${Math.floor(ultCharge)}%)`,
+        color: '#94a3b8',
+        alpha: 1.0
+      });
+    }
+    return;
+  }
+
+  const symInfo = SYMBOLS[symbolKey];
+  lastCastColor = symInfo.color;
+  castPoseTimer = 0.25;
+
+  let hitCount = 0;
+
+  for (let i = ghosts.length - 1; i >= 0; i--) {
+    const g = ghosts[i];
+    if (g.symbols[0] === symbolKey) {
+      hitCount++;
+      g.symbols.shift();
+      g.hitFlash = 0.2;
+
+      magicBeams.push({
+        x1: cat.x, y1: cat.y - 15,
+        x2: g.x, y2: g.y,
+        color: symInfo.color, alpha: 1.0
+      });
+
+      if (g.symbols.length === 0) {
+        spawnParticles(g.x, g.y, g.isHealer ? '#ff69b4' : symInfo.color, 18);
+        const pts = 100 + combo * 15;
+        score += pts;
+        floatingTexts.push({
+          x: g.x, y: g.y - 20,
+          text: g.isHealer ? '+1 HP!' : `+${pts}`,
+          color: g.isHealer ? '#ff69b4' : '#facc15',
+          alpha: 1.0
+        });
+        if (g.isHealer && hp < MAX_HP) {
+          hp++;
+          playMagicSound('heal');
+        }
+        ghosts.splice(i, 1);
+      } else {
+        const angle = Math.atan2(g.y - cat.y, g.x - cat.x);
+        g.x += Math.cos(angle) * 28;
+        g.y += Math.sin(angle) * 28;
+        spawnParticles(g.x, g.y, symInfo.color, 8);
+      }
+    }
+  }
+
+  if (boss && boss.symbols[0] === symbolKey) {
+    hitCount++;
+    boss.symbols.shift();
+    boss.hitFlash = 0.22;
+
+    magicBeams.push({
+      x1: cat.x, y1: cat.y - 15,
+      x2: boss.x, y2: boss.y,
+      color: symInfo.color, alpha: 1.0
+    });
+
+    const angle = Math.atan2(boss.y - cat.y, boss.x - cat.x);
+    boss.x = Math.max(90, Math.min(canvas.width - 90, boss.x + Math.cos(angle) * 36));
+    boss.y = Math.max(75, Math.min(canvas.height - 90, boss.y + Math.sin(angle) * 36));
+    spawnParticles(boss.x, boss.y, symInfo.color, 12);
+
+    if (boss.symbols.length === 0) {
+      boss.hp--;
+      shakeTimer = 0.25;
+      if (boss.hp <= 0) {
+        handleBossDefeated(boss);
+      } else {
+        playMagicSound('bossHit');
+        boss.symbols = generateBossSymbols(boss.symCount);
+        floatingTexts.push({
+          x: boss.x, y: boss.y - 45,
+          text: 'BOSS STAGGERED!',
+          color: '#38bdf8', alpha: 1.1
+        });
+      }
+    } else {
+      playMagicSound('hit');
+    }
+  }
+
+  if (hitCount > 0) {
+    combo++;
+    const prevUlt = ultCharge;
+    ultCharge = Math.min(MAX_ULT, ultCharge + hitCount * 3.5 + Math.min(2.5, combo * 0.25));
+    if (prevUlt < MAX_ULT && ultCharge >= MAX_ULT) {
+      floatingTexts.push({
+        x: cat.x, y: cat.y + 52,
+        text: '○ ULTIMATE READY!',
+        color: '#2dd4bf', alpha: 1.5
+      });
+    }
+
+    playMagicSound('hit');
+    if (hitCount >= 2) {
+      floatingTexts.push({
+        x: cat.x, y: cat.y - 68,
+        text: `${hitCount}x MULTI HIT!`,
+        color: '#38bdf8', alpha: 1.0
+      });
+    }
+  } else {
+    combo = 0;
+    playMagicSound('miss');
+  }
+}
+
+function spawnParticles(x, y, color, count) {
+  for (let i = 0; i < count; i++) {
+    const angle = Math.random() * Math.PI * 2;
+    const speed = Math.random() * 170 + 40;
+    particles.push({
+      x, y,
+      vx: Math.cos(angle) * speed,
+      vy: Math.sin(angle) * speed,
+      size: Math.random() * 5 + 2,
+      color, alpha: 1.0
+    });
+  }
+}
+
+// ==========================================
+// 5. 마우스 / 터치 입력 처리
+// ==========================================
+function getCanvasPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+  const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+  return {
+    x: (clientX - rect.left) * (canvas.width / rect.width),
+    y: (clientY - rect.top) * (canvas.height / rect.height)
+  };
+}
+
+canvas.addEventListener('mousedown', (e) => {
+  if (!isPlaying) return;
+  unlockAudio();
+  isDrawing = true;
+  strokePoints = [getCanvasPos(e)];
+  previewGesture = null;
+});
+
+canvas.addEventListener('mousemove', (e) => {
+  if (!isPlaying || !isDrawing) return;
+  strokePoints.push(getCanvasPos(e));
+  previewGesture = recognizeGesture(strokePoints);
+});
+
+window.addEventListener('mouseup', () => {
+  if (!isPlaying || !isDrawing) return;
+  isDrawing = false;
+  const recognized = recognizeGesture(strokePoints);
+  if (recognized) {
+    castSpell(recognized);
+  } else if (strokePoints.length > 3) {
+    playMagicSound('miss');
+  }
+  strokePoints = [];
+  previewGesture = null;
+});
+
+canvas.addEventListener('touchstart', (e) => {
+  e.preventDefault();
+  if (!isPlaying) return;
+  unlockAudio();
+  isDrawing = true;
+  strokePoints = [getCanvasPos(e)];
+  previewGesture = null;
+}, { passive: false });
+
+canvas.addEventListener('touchmove', (e) => {
+  e.preventDefault();
+  if (!isPlaying || !isDrawing) return;
+  strokePoints.push(getCanvasPos(e));
+  previewGesture = recognizeGesture(strokePoints);
+}, { passive: false });
+
+canvas.addEventListener('touchend', (e) => {
+  e.preventDefault();
+  if (!isPlaying || !isDrawing) return;
+  isDrawing = false;
+  const recognized = recognizeGesture(strokePoints);
+  if (recognized) {
+    castSpell(recognized);
+  } else if (strokePoints.length > 3) {
+    playMagicSound('miss');
+  }
+  strokePoints = [];
+  previewGesture = null;
+}, { passive: false });
+
+// ==========================================
+// 6. 게임 시작, 클리어, 게임오버 및 렌더링
+// ==========================================
+function startGame() {
+  unlockAudio();
+  hp = MAX_HP;
+  score = 0;
+  wave = 1;
+  combo = 0;
+  ultCharge = 0;
+
+  cat.x = canvas.width / 2;
+  cat.y = canvas.height / 2 + 25;
+  cat.invulnTimer = 0;
+  cat.tilt = 0;
+
+  ghosts = [];
+  boss = null;
+  particles = [];
+  magicBeams = [];
+  shockwaves = [];
+  floatingTexts = [];
+  ghostsSpawnedInWave = 0;
+  ghostsPerWave = getWaveGhostCount(1);
+  bossSpawnedInWave = false;
+  spawnTimer = 0.4;
+
+  isPlaying = true;
+  overlay.style.display = 'none';
+  playMagicSound('heal');
+  lastTime = performance.now();
+  requestAnimationFrame(gameLoop);
+}
+
+startBtn.addEventListener('click', startGame);
+
+function saveBestScore() {
+  if (score > bestScore) {
+    bestScore = score;
+    localStorage.setItem('magicCatBest', String(bestScore));
+  }
+}
+
+function stageClear() {
+  isPlaying = false;
+  score += hp * 300;
+  saveBestScore();
+  playMagicSound('clear');
+
+  overlay.innerHTML = `
+    <h1 style="color:#fb923c; text-shadow:0 0 22px rgba(251,146,60,0.75);">🎃 STAGE 5 CLEAR! 🎃</h1>
+    <p style="font-size:1.1rem; color:#fed7aa; margin-bottom:10px;">할로윈 밤의 모든 보스를 물리치고 아카데미를 지켜냈습니다!</p>
+    <p style="font-size:1.3rem; color:#fff; margin-bottom:6px;">최종 점수: ${score.toLocaleString()}</p>
+    <p style="color:#facc15; margin-bottom:26px;">최고 기록: ${bestScore.toLocaleString()}</p>
+    <button class="start-btn" onclick="startGame()">다시 도전하기</button>
+  `;
+  overlay.style.display = 'flex';
+}
+
+function gameOver() {
+  isPlaying = false;
+  saveBestScore();
+  overlay.innerHTML = `
+    <h1 style="color:#ff4d4d; text-shadow:0 0 18px rgba(255,77,77,0.6);">GAME OVER</h1>
+    <p style="font-size:1.25rem; color:#fff; margin-bottom:6px;">최종 점수: ${score.toLocaleString()}</p>
+    <p style="color:#38bdf8; margin-bottom:6px;">최고 기록: ${bestScore.toLocaleString()}</p>
+    <p style="color:#fb923c; margin-bottom:26px;">도달 웨이브: WAVE ${wave} / ${MAX_WAVE}</p>
+    <button class="start-btn" onclick="startGame()">다시 도전하기</button>
+  `;
+  overlay.style.display = 'flex';
+}
+
+function drawPumpkinLantern(x, y, scale, now, phase) {
+  ctx.save();
+  const bobY = Math.sin(now / 520 + phase) * 6;
+  ctx.translate(x, y + bobY);
+  ctx.scale(scale, scale);
+
+  // 은은한 호박등 불빛
+  const glow = ctx.createRadialGradient(0, 4, 4, 0, 4, 55);
+  glow.addColorStop(0, 'rgba(251, 146, 60, 0.28)');
+  glow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+  ctx.fillStyle = glow;
+  ctx.beginPath();
+  ctx.arc(0, 4, 55, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 꼭지
+  ctx.fillStyle = '#3f6212';
+  ctx.beginPath();
+  ctx.roundRect(-4, -27, 8, 10, 3);
+  ctx.fill();
+
+  // 호박 몸통
+  ctx.fillStyle = '#c2410c';
+  ctx.beginPath();
+  ctx.ellipse(-13, 2, 12, 18, 0, 0, Math.PI * 2);
+  ctx.ellipse(13, 2, 12, 18, 0, 0, Math.PI * 2);
+  ctx.ellipse(0, 2, 15, 19, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 빛나는 눈·코·입
+  ctx.fillStyle = '#fef08a';
+  ctx.beginPath();
+  ctx.moveTo(-10, -3); ctx.lineTo(-5, -9); ctx.lineTo(-2, -3);
+  ctx.moveTo(2, -3); ctx.lineTo(5, -9); ctx.lineTo(10, -3);
+  ctx.moveTo(0, 1); ctx.lineTo(-3, 6); ctx.lineTo(3, 6);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(-11, 10);
+  ctx.lineTo(-5, 14);
+  ctx.lineTo(0, 10);
+  ctx.lineTo(5, 14);
+  ctx.lineTo(11, 10);
+  ctx.lineTo(6, 16);
+  ctx.lineTo(0, 12);
+  ctx.lineTo(-6, 16);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.restore();
+}
+
+function drawHalloweenBackdrop(now, dt) {
+  // 할로윈 보름달
+  ctx.save();
+  const moonGlow = ctx.createRadialGradient(660, 105, 18, 660, 105, 115);
+  moonGlow.addColorStop(0, 'rgba(253, 230, 138, 0.34)');
+  moonGlow.addColorStop(0.55, 'rgba(251, 146, 60, 0.12)');
+  moonGlow.addColorStop(1, 'rgba(251, 146, 60, 0)');
+  ctx.fillStyle = moonGlow;
+  ctx.beginPath();
+  ctx.arc(660, 105, 115, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#fef3c7';
+  ctx.beginPath();
+  ctx.arc(660, 105, 42, 0, Math.PI * 2);
+  ctx.fill();
+
+  // 달 표면 크레이터
+  ctx.fillStyle = 'rgba(217, 119, 6, 0.18)';
+  ctx.beginPath();
+  ctx.arc(648, 95, 7, 0, Math.PI * 2);
+  ctx.arc(674, 114, 9, 0, Math.PI * 2);
+  ctx.arc(665, 89, 4.5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  // 하단 고딕 아치 및 비석 실루엣
+  ctx.save();
+  ctx.fillStyle = 'rgba(13, 6, 24, 0.72)';
+  ctx.beginPath();
+  ctx.moveTo(0, canvas.height);
+  ctx.lineTo(0, canvas.height - 46);
+  ctx.quadraticCurveTo(90, canvas.height - 88, 180, canvas.height - 42);
+  ctx.quadraticCurveTo(280, canvas.height - 76, 400, canvas.height - 48);
+  ctx.quadraticCurveTo(530, canvas.height - 84, 650, canvas.height - 44);
+  ctx.quadraticCurveTo(735, canvas.height - 72, canvas.width, canvas.height - 48);
+  ctx.lineTo(canvas.width, canvas.height);
+  ctx.closePath();
+  ctx.fill();
+
+  // 좌·우 비석 실루엣
+  ctx.fillStyle = 'rgba(20, 9, 36, 0.85)';
+  ctx.beginPath();
+  ctx.roundRect(48, canvas.height - 62, 24, 30, [12, 12, 2, 2]);
+  ctx.roundRect(canvas.width - 74, canvas.height - 66, 26, 34, [13, 13, 2, 2]);
+  ctx.fill();
+  ctx.restore();
+
+  // 떠다니는 할로윈 호박등
+  lanterns.forEach((l) => drawPumpkinLantern(l.x, l.y, l.scale, now, l.phase));
+
+  // 부유하는 주황·보라 마력 불씨
+  ambientEmbers.forEach((e) => {
+    e.x += (e.vx + Math.sin(now / 700 + e.phase) * 8) * dt;
+    e.y += e.vy * dt;
+    if (e.y < -10) {
+      e.y = canvas.height + 10;
+      e.x = Math.random() * canvas.width;
+    }
+    if (e.x < -10) e.x = canvas.width + 10;
+    if (e.x > canvas.width + 10) e.x = -10;
+
+    ctx.save();
+    ctx.globalAlpha = 0.45 + Math.sin(now / 350 + e.phase) * 0.25;
+    ctx.fillStyle = e.color;
+    ctx.beginPath();
+    ctx.arc(e.x, e.y, e.r, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.restore();
+  });
+}
+
+function drawWizardCat(x, y, now) {
+  if (cat.invulnTimer > 0 && Math.floor(now / 70) % 2 === 0) {
+    return;
+  }
+
+  ctx.save();
+  ctx.translate(x, y);
+
+  if (ultCharge >= MAX_ULT) {
+    const pulse = Math.sin(now / 150) * 4;
+    ctx.strokeStyle = '#2dd4bf';
+    ctx.shadowBlur = 16;
+    ctx.shadowColor = '#2dd4bf';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(0, 28, 44 + pulse, 14 + pulse * 0.3, 0, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.shadowBlur = 0;
+  } else {
+    ctx.strokeStyle = 'rgba(251, 146, 60, 0.32)';
+    ctx.lineWidth = 2;
+    ctx.beginPath();
+    ctx.ellipse(0, 28, 38, 12, 0, 0, Math.PI * 2);
+    ctx.stroke();
+  }
+
+  ctx.rotate(cat.tilt);
+
+  ctx.fillStyle = '#1e1b4b';
+  ctx.beginPath();
+  ctx.moveTo(-18, 25); ctx.lineTo(18, 25); ctx.lineTo(12, -5); ctx.lineTo(-12, -5);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#111827';
+  ctx.beginPath();
+  ctx.arc(0, -12, 18, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.beginPath();
+  ctx.moveTo(-16, -20); ctx.lineTo(-20, -36); ctx.lineTo(-5, -26);
+  ctx.moveTo(16, -20); ctx.lineTo(20, -36); ctx.lineTo(5, -26);
+  ctx.fill();
+
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.ellipse(-6, -12, 3.5, 4.5, 0, 0, Math.PI * 2);
+  ctx.ellipse(6, -12, 3.5, 4.5, 0, 0, Math.PI * 2);
+  ctx.fill();
+
+  ctx.fillStyle = '#581c87';
+  ctx.beginPath();
+  ctx.moveTo(-22, -25); ctx.lineTo(22, -25); ctx.lineTo(4, -56);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = '#fb923c';
+  ctx.fillRect(-14, -29, 28, 4);
+
+  const wandAngle = castPoseTimer > 0 ? -0.6 : Math.sin(now / 300) * 0.1;
+  ctx.save();
+  ctx.translate(20, 5);
+  ctx.rotate(wandAngle);
+  ctx.strokeStyle = '#92400e';
+  ctx.lineWidth = 4;
+  ctx.beginPath();
+  ctx.moveTo(0, 12); ctx.lineTo(0, -24);
+  ctx.stroke();
+
+  ctx.fillStyle = castPoseTimer > 0 ? lastCastColor : (ultCharge >= MAX_ULT ? '#2dd4bf' : '#fb923c');
+  ctx.shadowBlur = castPoseTimer > 0 || ultCharge >= MAX_ULT ? 18 : 8;
+  ctx.shadowColor = ctx.fillStyle;
+  ctx.beginPath();
+  ctx.arc(0, -26, 5, 0, Math.PI * 2);
+  ctx.fill();
+  ctx.restore();
+
+  ctx.restore();
+}
+
+function drawGhost(g, now) {
+  ctx.save();
+  const hoverY = Math.sin(now / 180 + g.wobble) * 4;
+  ctx.translate(g.x, g.y + hoverY);
+
+  ctx.fillStyle = g.hitFlash > 0 ? '#ffffff' : (g.isHealer ? 'rgba(244, 114, 182, 0.9)' : 'rgba(233, 213, 255, 0.88)');
+  ctx.shadowBlur = 12;
+  ctx.shadowColor = g.isHealer ? '#ec4899' : '#a855f7';
+
+  ctx.beginPath();
+  ctx.arc(0, -4, 18, Math.PI, 0);
+  ctx.lineTo(18, 16); ctx.lineTo(10, 10); ctx.lineTo(0, 17); ctx.lineTo(-10, 10); ctx.lineTo(-18, 16);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = '#0f172a';
+  ctx.beginPath();
+  ctx.arc(-6, -4, 2.8, 0, Math.PI * 2);
+  ctx.arc(6, -4, 2.8, 0, Math.PI * 2);
+  ctx.fill();
+
+  if (g.isHealer) {
+    ctx.fillStyle = '#be185d';
+    ctx.font = 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText('♥', 0, 8);
+  }
+
+  const spacing = 26;
+  const startX = -((g.symbols.length - 1) * spacing) / 2;
+
+  g.symbols.forEach((symKey, idx) => {
+    const info = SYMBOLS[symKey];
+    const bx = startX + idx * spacing;
+    const by = -36;
+    const isTarget = idx === 0;
+
+    ctx.fillStyle = isTarget ? 'rgba(15, 23, 42, 0.92)' : 'rgba(15, 23, 42, 0.6)';
+    ctx.strokeStyle = info.color;
+    ctx.lineWidth = isTarget ? 2.5 : 1.2;
+
+    ctx.beginPath();
+    ctx.roundRect(bx - 11, by - 12, 22, 22, 5);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = info.color;
+    ctx.font = isTarget ? 'bold 15px sans-serif' : 'bold 12px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(info.label, bx, by - 1);
+  });
+
+  ctx.restore();
+}
+
+function drawBoss(b, now) {
+  if (b.aiState === 'telegraph') {
+    ctx.save();
+    ctx.strokeStyle = 'rgba(251, 146, 60, 0.6)';
+    ctx.setLineDash([8, 6]);
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.moveTo(b.x, b.y);
+    ctx.lineTo(b.x + Math.cos(b.dashAngle) * 240, b.y + Math.sin(b.dashAngle) * 240);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  ctx.save();
+  const hoverY = Math.sin(now / 220 + b.wobble) * 6;
+  ctx.translate(b.x, b.y + hoverY);
+
+  const isFinal = b.type === 'arch';
+  const radius = isFinal ? 44 : 38;
+
+  ctx.fillStyle = b.hitFlash > 0 ? '#ffffff' : b.color;
+  ctx.shadowBlur = isFinal ? 28 : 22;
+  ctx.shadowColor = b.aiState === 'telegraph' ? '#fb923c' : b.color;
+
+  ctx.beginPath();
+  ctx.arc(0, -6, radius, Math.PI, 0);
+  ctx.lineTo(radius, 28);
+  ctx.lineTo(radius * 0.58, 18);
+  ctx.lineTo(radius * 0.21, 30);
+  ctx.lineTo(0, 20);
+  ctx.lineTo(-radius * 0.21, 30);
+  ctx.lineTo(-radius * 0.58, 18);
+  ctx.lineTo(-radius, 28);
+  ctx.closePath();
+  ctx.fill();
+  ctx.shadowBlur = 0;
+
+  ctx.fillStyle = '#facc15';
+  ctx.beginPath();
+  ctx.moveTo(-22, -44); ctx.lineTo(-26, -60); ctx.lineTo(-11, -50);
+  ctx.lineTo(0, -65); ctx.lineTo(11, -50); ctx.lineTo(26, -60); ctx.lineTo(22, -44);
+  ctx.closePath();
+  ctx.fill();
+
+  ctx.fillStyle = b.aiState === 'telegraph' ? '#fb923c' : '#fef08a';
+  ctx.beginPath();
+  ctx.ellipse(-14, -8, 6.5, 4.2, 0.25, 0, Math.PI * 2);
+  ctx.ellipse(14, -8, 6.5, 4.2, -0.25, 0, Math.PI * 2);
+  ctx.fill();
+
+  const barW = 84;
+  const barH = 8;
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+  ctx.fillRect(-barW / 2, 40, barW, barH);
+  ctx.fillStyle = '#fb923c';
+  ctx.fillRect(-barW / 2, 40, barW * (b.hp / b.maxHp), barH);
+  ctx.strokeStyle = '#fdba74';
+  ctx.lineWidth = 1;
+  ctx.strokeRect(-barW / 2, 40, barW, barH);
+
+  const spacing = 30;
+  const startX = -((b.symbols.length - 1) * spacing) / 2;
+  b.symbols.forEach((symKey, idx) => {
+    const info = SYMBOLS[symKey];
+    const bx = startX + idx * spacing;
+    const by = -84;
+    const isTarget = idx === 0;
+
+    ctx.fillStyle = isTarget ? 'rgba(15, 23, 42, 0.95)' : 'rgba(15, 23, 42, 0.65)';
+    ctx.strokeStyle = info.color;
+    ctx.lineWidth = isTarget ? 3 : 1.3;
+
+    ctx.beginPath();
+    ctx.roundRect(bx - 13, by - 14, 26, 26, 6);
+    ctx.fill();
+    ctx.stroke();
+
+    ctx.fillStyle = info.color;
+    ctx.font = isTarget ? 'bold 17px sans-serif' : 'bold 13px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(info.label, bx, by - 1);
+  });
+
+  ctx.restore();
+}
+
+let lastTime = performance.now();
+
+function gameLoop(now) {
+  if (!isPlaying) return;
+  const dt = Math.min(0.05, (now - lastTime) / 1000);
+  lastTime = now;
+
+  if (castPoseTimer > 0) castPoseTimer -= dt;
+  if (shakeTimer > 0) shakeTimer -= dt;
+
+  updateCatMovement(dt);
+
+  // 5웨이브 진행 및 매 웨이브 종료 시 보스 1마리 소환
+  if (ghostsSpawnedInWave < ghostsPerWave) {
+    spawnTimer -= dt;
+    if (spawnTimer <= 0) {
+      spawnGhost();
+      ghostsSpawnedInWave++;
+
+      const doubleChance = Math.min(0.55, 0.24 + wave * 0.05);
+      if (ghostsSpawnedInWave < ghostsPerWave && Math.random() < doubleChance) {
+        spawnGhost();
+        ghostsSpawnedInWave++;
+      }
+
+      spawnTimer = Math.max(0.52, 1.4 - wave * 0.14);
+    }
+  } else if (!bossSpawnedInWave && ghosts.length === 0) {
+    bossSpawnedInWave = true;
+    spawnBoss(wave);
+  } else if (ghosts.length === 0 && !boss && bossSpawnedInWave) {
+    if (wave >= MAX_WAVE) {
+      stageClear();
+      return;
+    }
+    wave++;
+    ghostsSpawnedInWave = 0;
+    ghostsPerWave = getWaveGhostCount(wave);
+    bossSpawnedInWave = false;
+    spawnTimer = 1.0;
+    floatingTexts.push({
+      x: cat.x, y: cat.y - 80,
+      text: `WAVE ${wave} / ${MAX_WAVE}`,
+      color: '#fb923c', alpha: 1.5
+    });
+  }
+
+  ctx.save();
+  if (shakeTimer > 0) {
+    ctx.translate((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 10);
+  }
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  drawHalloweenBackdrop(now, dt);
+  drawWizardCat(cat.x, cat.y, now);
+
+  // 필살기 충격파
+  for (let i = shockwaves.length - 1; i >= 0; i--) {
+    const sw = shockwaves[i];
+    sw.radius += 720 * dt;
+    sw.alpha -= 1.4 * dt;
+    if (sw.alpha <= 0) {
+      shockwaves.splice(i, 1);
+      continue;
+    }
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, sw.alpha);
+    ctx.strokeStyle = sw.color;
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = sw.color;
+    ctx.lineWidth = 8 * sw.alpha;
+    ctx.beginPath();
+    ctx.arc(sw.x, sw.y, sw.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 보스 업데이트 및 충돌
+  if (boss) {
+    updateBossAI(boss, dt);
+
+    const hitRadius = boss.type === 'arch' ? 58 : 52;
+    if (Math.hypot(cat.x - boss.x, cat.y - boss.y) < hitRadius && cat.invulnTimer <= 0) {
+      hp -= 2;
+      combo = 0;
+      cat.invulnTimer = 1.2;
+      boss.aiState = 'chase';
+      shakeTimer = 0.4;
+      playMagicSound('damage');
+      spawnParticles(cat.x, cat.y, '#f43f5e', 28);
+
+      const pushAngle = Math.atan2(boss.y - cat.y, boss.x - cat.x);
+      boss.x = Math.max(90, Math.min(canvas.width - 90, boss.x + Math.cos(pushAngle) * 140));
+      boss.y = Math.max(75, Math.min(canvas.height - 90, boss.y + Math.sin(pushAngle) * 140));
+
+      if (hp <= 0) {
+        hp = 0;
+        ctx.restore();
+        gameOver();
+        return;
+      }
+    }
+
+    if (boss) drawBoss(boss, now);
+  }
+
+  // 일반 유령 이동 및 충돌
+  for (let i = ghosts.length - 1; i >= 0; i--) {
+    const g = ghosts[i];
+    if (g.hitFlash > 0) g.hitFlash -= dt;
+
+    const angle = Math.atan2(cat.y - g.y, cat.x - g.x);
+    g.x += Math.cos(angle) * g.speed * dt;
+    g.y += Math.sin(angle) * g.speed * dt;
+
+    if (Math.hypot(cat.x - g.x, cat.y - g.y) < 34) {
+      ghosts.splice(i, 1);
+      if (cat.invulnTimer <= 0) {
+        hp--;
+        combo = 0;
+        cat.invulnTimer = 1.0;
+        shakeTimer = 0.3;
+        playMagicSound('damage');
+        spawnParticles(cat.x, cat.y, '#ff4d4d', 20);
+        if (hp <= 0) {
+          hp = 0;
+          ctx.restore();
+          gameOver();
+          return;
+        }
+      }
+      continue;
+    }
+
+    drawGhost(g, now);
+  }
+
+  // 마법 빔
+  for (let i = magicBeams.length - 1; i >= 0; i--) {
+    const b = magicBeams[i];
+    b.alpha -= dt * 4.5;
+    if (b.alpha <= 0) {
+      magicBeams.splice(i, 1);
+      continue;
+    }
+    ctx.save();
+    ctx.globalAlpha = b.alpha;
+    ctx.strokeStyle = b.color;
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = b.color;
+    ctx.lineWidth = 6 * b.alpha;
+    ctx.beginPath();
+    ctx.moveTo(b.x1, b.y1);
+    ctx.lineTo(b.x2, b.y2);
+    ctx.stroke();
+    ctx.restore();
+  }
+
+  // 파티클
+  for (let i = particles.length - 1; i >= 0; i--) {
+    const p = particles[i];
+    p.x += p.vx * dt;
+    p.y += p.vy * dt;
+    p.alpha -= dt * 2.2;
+    if (p.alpha <= 0) {
+      particles.splice(i, 1);
+      continue;
+    }
+    ctx.globalAlpha = p.alpha;
+    ctx.fillStyle = p.color;
+    ctx.beginPath();
+    ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.globalAlpha = 1.0;
+  }
+
+  // 플로팅 텍스트
+  for (let i = floatingTexts.length - 1; i >= 0; i--) {
+    const ft = floatingTexts[i];
+    ft.y -= 35 * dt;
+    ft.alpha -= dt * 1.1;
+    if (ft.alpha <= 0) {
+      floatingTexts.splice(i, 1);
+      continue;
+    }
+    ctx.globalAlpha = Math.min(1, ft.alpha);
+    ctx.fillStyle = ft.color;
+    ctx.font = 'bold 18px sans-serif';
+    ctx.textAlign = 'center';
+    ctx.fillText(ft.text, ft.x, ft.y);
+    ctx.globalAlpha = 1.0;
+  }
+
+  // 마우스 드래그 궤적 및 미리보기
+  if (isDrawing && strokePoints.length > 1) {
+    ctx.save();
+    const previewColor = previewGesture ? SYMBOLS[previewGesture].color : '#fb923c';
+    ctx.strokeStyle = previewColor;
+    ctx.shadowBlur = 14;
+    ctx.shadowColor = previewColor;
+    ctx.lineWidth = 6;
+    ctx.lineCap = 'round';
+    ctx.lineJoin = 'round';
+    ctx.beginPath();
+    ctx.moveTo(strokePoints[0].x, strokePoints[0].y);
+    for (let i = 1; i < strokePoints.length; i++) {
+      ctx.lineTo(strokePoints[i].x, strokePoints[i].y);
+    }
+    ctx.stroke();
+
+    if (previewGesture) {
+      const lastPt = strokePoints[strokePoints.length - 1];
+      ctx.font = 'bold 22px sans-serif';
+      ctx.fillStyle = previewColor;
+      ctx.textAlign = 'center';
+      ctx.fillText(SYMBOLS[previewGesture].label, lastPt.x, lastPt.y - 22);
+    }
+    ctx.restore();
+  }
+
+  ctx.restore();
+
+  // 상단 HUD - 체력
+  ctx.font = 'bold 22px sans-serif';
+  ctx.textAlign = 'left';
+  for (let i = 0; i < MAX_HP; i++) {
+    ctx.fillStyle = i < hp ? '#ff4d4d' : 'rgba(255, 255, 255, 0.2)';
+    ctx.fillText('♥', 22 + i * 26, 36);
+  }
+
+  // 하단 중앙 필살기 게이지 바
+  const ultBarW = 240;
+  const ultBarH = 14;
+  const ultX = canvas.width / 2 - ultBarW / 2;
+  const ultY = canvas.height - 26;
+  const isUltReady = ultCharge >= MAX_ULT;
+
+  ctx.fillStyle = 'rgba(15, 23, 42, 0.85)';
+  ctx.beginPath();
+  ctx.roundRect(ultX, ultY, ultBarW, ultBarH, 7);
+  ctx.fill();
+
+  if (ultCharge > 0) {
+    ctx.fillStyle = isUltReady ? '#2dd4bf' : '#ea580c';
+    if (isUltReady) {
+      ctx.shadowBlur = 14;
+      ctx.shadowColor = '#2dd4bf';
+    }
+    ctx.beginPath();
+    ctx.roundRect(ultX, ultY, ultBarW * (ultCharge / MAX_ULT), ultBarH, 7);
+    ctx.fill();
+    ctx.shadowBlur = 0;
+  }
+
+  ctx.strokeStyle = isUltReady ? '#5eead4' : '#4c1d95';
+  ctx.lineWidth = 1.5;
+  ctx.beginPath();
+  ctx.roundRect(ultX, ultY, ultBarW, ultBarH, 7);
+  ctx.stroke();
+
+  ctx.fillStyle = isUltReady ? '#ffffff' : '#fed7aa';
+  ctx.font = 'bold 11px sans-serif';
+  ctx.textAlign = 'center';
+  ctx.fillText(
+    isUltReady ? '★ DRAW ○ : ARCANE NOVA READY! ★' : `ARCANE NOVA: ${Math.floor(ultCharge)}%`,
+    canvas.width / 2,
+    ultY - 6
+  );
+
+  // 우측 상단 점수 및 웨이브 (X / 5)
+  ctx.fillStyle = '#ffffff';
+  ctx.font = 'bold 18px sans-serif';
+  ctx.textAlign = 'right';
+  ctx.fillText(`SCORE: ${score.toLocaleString()}`, canvas.width - 22, 34);
+
+  ctx.fillStyle = '#cbd5e1';
+  ctx.font = 'bold 13px sans-serif';
+  ctx.fillText(`BEST: ${bestScore.toLocaleString()}`, canvas.width - 22, 54);
+
+  ctx.fillStyle = '#fb923c';
+  ctx.font = 'bold 15px sans-serif';
+  ctx.fillText(`WAVE ${wave} / ${MAX_WAVE}`, canvas.width - 22, 74);
+
+  if (combo > 1) {
+    ctx.fillStyle = '#38bdf8';
+    ctx.textAlign = 'center';
+    ctx.font = 'bold 16px sans-serif';
+    ctx.fillText(`${combo} COMBO`, canvas.width / 2, 34);
+  }
+
+  requestAnimationFrame(gameLoop);
+}
+</script>
+
+</body>
+</html>
